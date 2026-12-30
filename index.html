@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<body>
+
+    <h1 id="counter">1</h1>
+
+    <button onclick="increment()">+1</button>
+
+    <input id="token" type="password"
+           placeholder="GitHub Token">
+
+    <button onclick="updateHtml()">Update HTML</button>
+
+    <script>
+        const URL = "https://api.github.com/repos/OWNER/REPO/contents/index.html";
+
+        function increment() {
+            const counter = document.getElementById("counter");
+            counter.textContent = Number(counter.textContent) + 1;
+        }
+
+        async function updateHtml() {
+            const tokenInput = document.getElementById("token");
+            const token = tokenInput.value;
+
+            tokenInput.value = "";
+            tokenInput.removeAttribute("value");
+
+            const html = "<!DOCTYPE html>\n" +
+                document.documentElement.outerHTML;
+
+            const headers = {
+                "Authorization": `Bearer ${token}`,
+                "Content-Type": "application/json",
+                "Accept": "application/vnd.github+json"
+            };
+
+            const current = await fetch(URL + "?ref=main", {
+                headers
+            });
+
+            if (!current.ok)
+                throw new Error(await current.text());
+
+            const { sha } = await current.json();
+
+            const response = await fetch(URL, {
+                method: "PUT",
+                headers,
+                body: JSON.stringify({
+                    message: "Update HTML",
+                    content: btoa(String.fromCharCode(
+                        ...new TextEncoder().encode(html)
+                    )),
+                    sha: sha,
+                    branch: "main"
+                })
+            });
+
+            alert(response.ok
+                ? "Saved!"
+                : await response.text());
+        }
+    </script>
+
+</body>
+</html>
